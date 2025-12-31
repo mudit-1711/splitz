@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Splitzy 💸</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .card {
+            background: white;
+            width: 350px;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            text-align: center;
+            color: #5a4fcf;
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 8px;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .add-btn {
+            background: #48bb78;
+            color: white;
+        }
+
+        .add-btn:hover {
+            background: #38a169;
+        }
+
+        .dist-btn {
+            background: #667eea;
+            color: white;
+        }
+
+        .dist-btn:hover {
+            background: #5a67d8;
+        }
+
+        .output {
+            margin-top: 15px;
+            background: #f7fafc;
+            padding: 10px;
+            border-radius: 8px;
+            min-height: 60px;
+            font-size: 14px;
+            white-space: pre-line;
+        }
+
+        .note {
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>Splitzy 💸</h1>
+
+    <input id="group" placeholder="Group name (e.g. Goa Trip)">
+    <input id="name" placeholder="Person name">
+    <input id="amount" type="number" placeholder="Amount spent">
+
+    <button class="add-btn" onclick="addPerson()">➕ Add Person</button>
+    <button class="dist-btn" onclick="distribute()">🔄 Distribute</button>
+
+    <div class="output" id="output"></div>
+
+    <div class="note">
+        Keep backend running while using this app
+    </div>
+</div>
+
+<script>
+function addPerson() {
+    const groupInput = document.getElementById("group");
+    const nameInput = document.getElementById("name");
+    const amountInput = document.getElementById("amount");
+    const output = document.getElementById("output");
+
+    if (!groupInput.value.trim() || 
+        !nameInput.value.trim() || 
+        !amountInput.value.trim()) {
+        output.innerText = "⚠️ Please fill all fields";
+        return;
+    }
+
+    fetch("http://127.0.0.1:5000/add", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            group: groupInput.value.trim(),
+            name: nameInput.value.trim(),
+            amount: amountInput.value
+        })
+    })
+    .then(res => res.json())
+    .then(() => {
+        output.innerText = "✅ Person added successfully";
+        nameInput.value = "";
+        amountInput.value = "";
+    });
+}
+
+function distribute() {
+    const groupInput = document.getElementById("group");
+    const output = document.getElementById("output");
+
+    if (!groupInput.value.trim()) {
+        output.innerText = "⚠️ Enter group name first";
+        return;
+    }
+
+    fetch("http://127.0.0.1:5000/distribute/" + groupInput.value.trim())
+        .then(res => res.json())
+        .then(data => {
+            if (data.length === 1 && data[0].includes("No people")) {
+                output.innerText = "🚫 No people added in this group yet";
+            } 
+            else if (data.length === 0) {
+                output.innerText = "🎉 Everyone is already settled!";
+            } 
+            else {
+                output.innerText = "💸 Settlements:\n\n" + data.join("\n");
+            }
+        })
+        .catch(() => {
+            output.innerText = "❌ Cannot connect to backend";
+        });
+}
+</script>
+
+
+
+</body>
+</html>
